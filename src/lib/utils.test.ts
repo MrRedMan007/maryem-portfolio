@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateFr, formatFileSize, getInitials } from '@/lib/utils';
+import {
+  formatDateFr,
+  formatFileSize,
+  getFrenchGreeting,
+  getInitials,
+} from '@/lib/utils';
 
 describe('utils', () => {
   it('formate correctement les tailles de fichiers en français', () => {
@@ -18,5 +23,12 @@ describe('utils', () => {
     expect(getInitials('Maryem Benali')).toBe('MB');
     expect(getInitials('Maryem')).toBe('MA');
     expect(getInitials('')).toBe('M');
+  });
+
+  it('retourne Bonjour ou Bonsoir selon l’heure', () => {
+    expect(getFrenchGreeting(new Date('2026-11-29T09:00:00'))).toBe('Bonjour');
+    expect(getFrenchGreeting(new Date('2026-11-29T17:59:00'))).toBe('Bonjour');
+    expect(getFrenchGreeting(new Date('2026-11-29T18:00:00'))).toBe('Bonsoir');
+    expect(getFrenchGreeting(new Date('2026-11-29T23:30:00'))).toBe('Bonsoir');
   });
 });

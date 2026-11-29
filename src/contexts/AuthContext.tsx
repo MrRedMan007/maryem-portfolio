@@ -68,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!fetchedRole) {
             setRole(null);
             setAuthError(
-              'Ce compte ne dispose pas d’autorisation d’accès à Maryem Portfolio.',
+              'Ce compte ne dispose pas d’autorisation d’accès à Portfolio Maryem.',
             );
             await signOutUser().catch(() => undefined);
             setSession(null);

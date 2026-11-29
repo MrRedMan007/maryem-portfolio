@@ -71,7 +71,7 @@ export function AppLayout() {
           <Link
             to="/dashboard"
             className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-antique rounded-xl"
-            aria-label="Accueil Maryem Portfolio"
+            aria-label="Accueil Portfolio Maryem"
           >
             <BrandMark />
           </Link>
@@ -216,8 +216,8 @@ export function AppLayout() {
 
       <footer className="border-t border-border-soft bg-surface/60 py-5">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-charbon-muted sm:flex-row sm:px-6 lg:px-8">
-          <p>Maryem Portfolio — Espace académique privé</p>
-          <p>Management et Comptabilité</p>
+          <p>Portfolio Maryem — Espace académique privé</p>
+          <p>Study Skills</p>
         </div>
       </footer>
     </div>

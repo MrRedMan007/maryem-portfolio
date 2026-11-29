@@ -14,10 +14,10 @@ export function BrandMark({ compact = false, className }: BrandMarkProps) {
       {!compact ? (
         <div className="min-w-0">
           <p className="font-serif text-lg font-semibold leading-tight text-charbon">
-            Maryem Portfolio
+            Portfolio Maryem
           </p>
           <p className="truncate text-[11px] font-medium tracking-wide text-charbon-muted uppercase">
-            Management &amp; Comptabilité
+            Study Skills
           </p>
         </div>
       ) : null}

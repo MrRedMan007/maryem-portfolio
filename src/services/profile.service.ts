@@ -50,7 +50,7 @@ export async function saveAcademicProfile(
 
   const payload = {
     full_name: input.full_name.trim(),
-    specialty: input.specialty.trim() || 'Management et Comptabilité',
+    specialty: input.specialty.trim() || 'Study Skills',
     institution: input.institution.trim(),
     biography: input.biography.trim(),
     academic_background: input.academic_background.trim(),

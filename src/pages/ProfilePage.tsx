@@ -46,7 +46,7 @@ export function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
 
   const [fullName, setFullName] = useState('');
-  const [specialty, setSpecialty] = useState('Management et Comptabilité');
+  const [specialty, setSpecialty] = useState('Study Skills');
   const [institution, setInstitution] = useState('');
   const [biography, setBiography] = useState('');
   const [academicBackground, setAcademicBackground] = useState('');
@@ -60,7 +60,7 @@ export function ProfilePage() {
 
   const syncFormWithProfile = useCallback((data: Profile | null) => {
     setFullName(data?.full_name ?? '');
-    setSpecialty(data?.specialty || 'Management et Comptabilité');
+    setSpecialty(data?.specialty || 'Study Skills');
     setInstitution(data?.institution ?? '');
     setBiography(data?.biography ?? '');
     setAcademicBackground(data?.academic_background ?? '');
@@ -352,7 +352,7 @@ export function ProfilePage() {
                   <Label htmlFor="profile-specialty">Spécialité</Label>
                   <Input
                     id="profile-specialty"
-                    placeholder="Management et Comptabilité"
+                    placeholder="Study Skills"
                     maxLength={160}
                     value={specialty}
                     onChange={(e) => setSpecialty(e.target.value)}
@@ -444,7 +444,7 @@ export function ProfilePage() {
                 <Badge variant="default">
                   <GraduationCap className="h-3.5 w-3.5" />
                   <span>
-                    {profile?.specialty || 'Management et Comptabilité'}
+                    {profile?.specialty || 'Study Skills'}
                   </span>
                 </Badge>
                 <h2 className="font-serif text-3xl font-semibold text-charbon">

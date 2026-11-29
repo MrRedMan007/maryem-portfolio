@@ -28,6 +28,7 @@ import {
   formatDateFr,
   formatFileSize,
   formatFullDateFr,
+  getFrenchGreeting,
 } from '@/lib/utils';
 import { PrivateAvatar } from '@/components/profile/PrivateAvatar';
 import { Badge } from '@/components/ui/badge';
@@ -125,7 +126,7 @@ export function DashboardPage() {
           <div className="space-y-2">
             <Badge variant="default">Espace Enseignant · Lecture seule</Badge>
             <h1 className="font-serif text-3xl font-semibold text-charbon sm:text-4xl">
-              Portfolio académique de Maryem
+              {getFrenchGreeting()}, Mme. Ben Alaya
             </h1>
             <p className="text-sm text-charbon-muted">{todayFormatted}</p>
           </div>
@@ -191,7 +192,7 @@ export function DashboardPage() {
                         {profile?.full_name || 'Maryem'}
                       </p>
                       <p className="text-sm text-rose-deep">
-                        {profile?.specialty || 'Management et Comptabilité'}
+                        {profile?.specialty || 'Study Skills'}
                       </p>
                       {profile?.institution ? (
                         <p className="mt-0.5 truncate text-xs text-charbon-muted">

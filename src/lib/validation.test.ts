@@ -106,7 +106,7 @@ describe('Schémas de validation Zod', () => {
     expect(
       profileSchema.safeParse({
         full_name: '',
-        specialty: 'Management et Comptabilité',
+        specialty: 'Study Skills',
         institution: '',
         biography: '',
         academic_background: '',

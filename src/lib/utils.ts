@@ -46,6 +46,11 @@ export function formatFullDateFr(date: Date = new Date()): string {
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
+export function getFrenchGreeting(date: Date = new Date()): 'Bonjour' | 'Bonsoir' {
+  const hour = date.getHours();
+  return hour >= 5 && hour < 18 ? 'Bonjour' : 'Bonsoir';
+}
+
 export function getInitials(name: string | null | undefined, fallback = 'M'): string {
   if (!name || !name.trim()) {
     return fallback;

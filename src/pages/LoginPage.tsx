@@ -131,7 +131,7 @@ export function LoginPage() {
           <BrandMark className="mb-4" />
           <p className="max-w-sm text-sm leading-relaxed text-charbon-muted">
             Espace académique privé dédié au suivi et à la présentation des
-            projets en Management et Comptabilité.
+            projets en Study Skills.
           </p>
         </div>
 
