@@ -1,8 +1,8 @@
 import type { Project } from '@/types/database';
 import { getSupabaseClient } from '@/lib/supabase';
 import {
-  deletePdfObject,
-  uploadPdfWithProgress,
+  deleteProjectDocumentObject,
+  uploadProjectDocumentWithProgress,
 } from '@/services/storage.service';
 
 export interface ProjectStats {
@@ -80,7 +80,10 @@ export async function createProject(
 ): Promise<Project> {
   const supabase = getSupabaseClient();
 
-  const uploaded = await uploadPdfWithProgress(input.file, input.onProgress);
+  const uploaded = await uploadProjectDocumentWithProgress(
+    input.file,
+    input.onProgress,
+  );
 
   const { data, error } = await supabase
     .from('projects')
@@ -97,7 +100,7 @@ export async function createProject(
 
   if (error || !data) {
     // Nettoyage du fichier orphelin si l'insertion en base échoue
-    await deletePdfObject(uploaded.filePath).catch(() => undefined);
+    await deleteProjectDocumentObject(uploaded.filePath).catch(() => undefined);
     throw new Error(
       'Impossible d’enregistrer le projet. Vérifiez vos permissions et réessayez.',
     );
@@ -128,7 +131,10 @@ export async function updateProject(
   } | null = null;
 
   if (replacementFile) {
-    newUpload = await uploadPdfWithProgress(replacementFile, onProgress);
+    newUpload = await uploadProjectDocumentWithProgress(
+      replacementFile,
+      onProgress,
+    );
   }
 
   const updatePayload = newUpload
@@ -154,16 +160,20 @@ export async function updateProject(
   if (error || !data) {
     // Si la mise à jour échoue, on supprime le nouveau fichier pour ne pas laisser d'orphelin
     if (newUpload) {
-      await deletePdfObject(newUpload.filePath).catch(() => undefined);
+      await deleteProjectDocumentObject(newUpload.filePath).catch(
+        () => undefined,
+      );
     }
     throw new Error(
       'Impossible de mettre à jour le projet. Veuillez réessayer.',
     );
   }
 
-  // Nettoyage sécurisé de l'ancien PDF uniquement après réussite du nouvel upload ET de la mise à jour DB
+  // Nettoyage sécurisé de l'ancien document uniquement après réussite du nouvel upload ET de la mise à jour DB
   if (newUpload && existingProject.file_path !== newUpload.filePath) {
-    await deletePdfObject(existingProject.file_path).catch(() => undefined);
+    await deleteProjectDocumentObject(existingProject.file_path).catch(
+      () => undefined,
+    );
   }
 
   return data;
@@ -180,6 +190,6 @@ export async function deleteProject(project: Project): Promise<void> {
     throw new Error('Impossible de supprimer ce projet.');
   }
 
-  // Nettoyage sécurisé du document PDF associé dans le stockage privé
-  await deletePdfObject(project.file_path).catch(() => undefined);
+  // Nettoyage sécurisé du document associé dans le stockage privé
+  await deleteProjectDocumentObject(project.file_path).catch(() => undefined);
 }

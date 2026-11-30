@@ -7,8 +7,12 @@ import {
   X,
 } from 'lucide-react';
 import { env } from '@/config/env';
+import {
+  DOCUMENT_ACCEPT_ATTRIBUTE,
+  getDocumentFormat,
+} from '@/lib/documents';
 import { cn, formatFileSize } from '@/lib/utils';
-import { validatePdfFile } from '@/lib/validation';
+import { validateDocumentFile } from '@/lib/validation';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 
@@ -39,13 +43,16 @@ export function PdfDropzone({
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const displayedError = validationError ?? externalError;
+  const selectedFormat = selectedFile
+    ? getDocumentFormat(selectedFile.name)
+    : null;
 
   async function processFile(file: File | undefined) {
     if (!file) return;
     setValidationError(null);
-    const result = await validatePdfFile(file);
+    const result = await validateDocumentFile(file);
     if (!result.valid) {
-      setValidationError(result.error ?? 'Fichier PDF invalide.');
+      setValidationError(result.error ?? 'Document invalide.');
       onFileSelect(null);
       return;
     }
@@ -55,7 +62,6 @@ export function PdfDropzone({
   function handleInputChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     void processFile(file);
-    // Réinitialiser l'input pour permettre de resélectionner le même fichier
     event.target.value = '';
   }
 
@@ -117,7 +123,7 @@ export function PdfDropzone({
           ref={inputRef}
           id="project-pdf-input"
           type="file"
-          accept=".pdf,application/pdf"
+          accept={DOCUMENT_ACCEPT_ATTRIBUTE}
           onChange={handleInputChange}
           disabled={disabled}
           className="sr-only"
@@ -133,7 +139,8 @@ export function PdfDropzone({
                 {selectedFile.name}
               </p>
               <p className="mt-0.5 text-xs text-charbon-muted">
-                PDF vérifié · {formatFileSize(selectedFile.size)}
+                {selectedFormat?.label ?? 'Document'} vérifié ·{' '}
+                {formatFileSize(selectedFile.size)}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
@@ -144,7 +151,7 @@ export function PdfDropzone({
                 disabled={disabled}
                 onClick={() => inputRef.current?.click()}
               >
-                Choisir un autre PDF
+                Choisir un autre fichier
               </Button>
               <Button
                 type="button"
@@ -169,11 +176,12 @@ export function PdfDropzone({
             <div>
               <p className="text-sm font-medium text-charbon">
                 {existingFile
-                  ? 'Sélectionner un nouveau document PDF pour remplacer l’actuel'
-                  : 'Glissez votre document PDF ici ou sélectionnez un fichier'}
+                  ? 'Sélectionner un nouveau document pour remplacer l’actuel'
+                  : 'Glissez votre document ici ou sélectionnez un fichier'}
               </p>
               <p className="mt-1 text-xs text-charbon-muted">
-                Format PDF uniquement · Taille maximale : {env.maxPdfSizeMb} Mo
+                PDF, Word (DOCX), Excel (XLSX), CSV, PowerPoint (PPTX), Texte,
+                Images · Max {env.maxPdfSizeMb} Mo
               </p>
             </div>
             <Button

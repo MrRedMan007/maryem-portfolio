@@ -16,11 +16,12 @@ import type { Project } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { deleteProject, getProjectById } from '@/services/projects.service';
 import {
-  downloadPdfBlob,
+  downloadDocumentBlob,
   triggerBlobDownload,
 } from '@/services/storage.service';
+import { getDocumentFormat } from '@/lib/documents';
 import { formatDateFr, formatFileSize } from '@/lib/utils';
-import { PdfViewer } from '@/components/pdf/PdfViewer';
+import { DocumentViewer } from '@/components/documents/DocumentViewer';
 import { DeleteProjectDialog } from '@/components/projects/DeleteProjectDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -82,15 +83,15 @@ export function ProjectDetailPage() {
       const blob =
         cachedPdfRef.current?.filePath === project.file_path
           ? cachedPdfRef.current.blob
-          : await downloadPdfBlob(project.file_path);
+          : await downloadDocumentBlob(project.file_path);
       cachedPdfRef.current = { filePath: project.file_path, blob };
       triggerBlobDownload(blob, project.original_filename);
-      toast.success('Téléchargement du PDF lancé.');
+      toast.success('Téléchargement du document lancé.');
     } catch (err) {
       toast.error(
         err instanceof Error
           ? err.message
-          : 'Impossible de télécharger ce document PDF.',
+          : 'Impossible de télécharger ce document.',
       );
     } finally {
       setDownloading(false);
@@ -136,7 +137,7 @@ export function ProjectDetailPage() {
               ) : (
                 <Download className="h-4 w-4" />
               )}
-              <span>Télécharger le PDF</span>
+              <span>Télécharger le document</span>
             </Button>
 
             {isAdmin ? (
@@ -210,7 +211,10 @@ export function ProjectDetailPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="default">
                   <FileText className="h-3.5 w-3.5" />
-                  <span>Document PDF</span>
+                  <span>
+                    {getDocumentFormat(project.original_filename)?.label ??
+                      'Document'}
+                  </span>
                 </Badge>
                 <Badge variant="secondary">
                   <Calendar className="h-3.5 w-3.5" />
@@ -241,12 +245,14 @@ export function ProjectDetailPage() {
             </CardContent>
           </Card>
 
-          <PdfViewer
+          <DocumentViewer
             filePath={project.file_path}
+            originalFilename={project.original_filename}
             title={project.title}
-            onPdfLoaded={(blob) => {
+            onDocumentLoaded={(blob) => {
               cachedPdfRef.current = { filePath: project.file_path, blob };
             }}
+            onDownload={() => void handleDownload()}
           />
         </>
       )}

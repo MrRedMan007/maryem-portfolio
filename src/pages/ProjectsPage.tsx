@@ -19,9 +19,10 @@ import type { Project } from '@/types/database';
 import { useAuth } from '@/contexts/AuthContext';
 import { deleteProject, listProjects } from '@/services/projects.service';
 import {
-  downloadPdfBlob,
+  downloadDocumentBlob,
   triggerBlobDownload,
 } from '@/services/storage.service';
+import { getShortFormatBadge } from '@/lib/documents';
 import { formatDateFr, formatFileSize } from '@/lib/utils';
 import { DeleteProjectDialog } from '@/components/projects/DeleteProjectDialog';
 import { Button } from '@/components/ui/button';
@@ -89,14 +90,14 @@ export function ProjectsPage() {
   async function handleDownload(project: Project) {
     setDownloadingId(project.id);
     try {
-      const blob = await downloadPdfBlob(project.file_path);
+      const blob = await downloadDocumentBlob(project.file_path);
       triggerBlobDownload(blob, project.original_filename);
-      toast.success('Téléchargement du PDF lancé.');
+      toast.success('Téléchargement du document lancé.');
     } catch (err) {
       toast.error(
         err instanceof Error
           ? err.message
-          : 'Erreur lors du téléchargement du PDF.',
+          : 'Erreur lors du téléchargement du document.',
       );
     } finally {
       setDownloadingId(null);
@@ -135,7 +136,7 @@ export function ProjectsPage() {
           <p className="text-sm text-charbon-muted">
             {loading
               ? 'Chargement de la bibliothèque…'
-              : `${projects.length} projet${projects.length > 1 ? 's' : ''} au format PDF`}
+              : `${projects.length} projet${projects.length > 1 ? 's' : ''} académique${projects.length > 1 ? 's' : ''}`}
           </p>
         </div>
 
@@ -219,7 +220,7 @@ export function ProjectsPage() {
           title="Aucun projet enregistré"
           description={
             isAdmin
-              ? 'Déposez votre premier document PDF pour constituer votre portfolio académique.'
+              ? 'Déposez votre premier document pour constituer votre portfolio académique.'
               : 'Aucun projet académique n’a encore été partagé par Maryem.'
           }
           action={
@@ -293,14 +294,14 @@ export function ProjectsPage() {
                     size="sm"
                     disabled={downloadingId === project.id}
                     onClick={() => void handleDownload(project)}
-                    aria-label={`Télécharger le PDF de ${project.title}`}
+                    aria-label={`Télécharger le document de ${project.title}`}
                   >
                     {downloadingId === project.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <Download className="h-3.5 w-3.5" />
                     )}
-                    <span>PDF</span>
+                    <span>{getShortFormatBadge(project.original_filename)}</span>
                   </Button>
                 </div>
 

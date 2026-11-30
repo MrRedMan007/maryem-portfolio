@@ -35,7 +35,7 @@ export function DeleteProjectDialog({
             <strong className="font-semibold text-charbon">
               « {projectTitle} »
             </strong>{' '}
-            ainsi que son document PDF associé. Cette action est irréversible.
+            ainsi que son document associé. Cette action est irréversible.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -21,9 +21,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { computeProjectStats, listProjects } from '@/services/projects.service';
 import { getAcademicProfile } from '@/services/profile.service';
 import {
-  downloadPdfBlob,
+  downloadDocumentBlob,
   triggerBlobDownload,
 } from '@/services/storage.service';
+import { getShortFormatBadge } from '@/lib/documents';
 import {
   formatDateFr,
   formatFileSize,
@@ -90,14 +91,14 @@ export function DashboardPage() {
   async function handleDownload(project: Project) {
     setDownloadingId(project.id);
     try {
-      const blob = await downloadPdfBlob(project.file_path);
+      const blob = await downloadDocumentBlob(project.file_path);
       triggerBlobDownload(blob, project.original_filename);
       toast.success('Téléchargement du document lancé.');
     } catch (err) {
       toast.error(
         err instanceof Error
           ? err.message
-          : 'Erreur lors du téléchargement du PDF.',
+          : 'Erreur lors du téléchargement du document.',
       );
     } finally {
       setDownloadingId(null);
@@ -283,7 +284,9 @@ export function DashboardPage() {
                           ) : (
                             <Download className="h-3.5 w-3.5" />
                           )}
-                          <span>PDF</span>
+                          <span>
+                            {getShortFormatBadge(project.original_filename)}
+                          </span>
                         </Button>
                       </div>
                     </li>
@@ -480,7 +483,7 @@ export function DashboardPage() {
               <EmptyState
                 icon={<FolderOpen className="h-6 w-6" />}
                 title="Votre portfolio est prêt"
-                description="Ajoutez votre premier projet académique au format PDF pour commencer à constituer votre dossier."
+                description="Ajoutez votre premier projet académique (PDF, Word, Excel, CSV, PowerPoint…) pour commencer à constituer votre dossier."
                 action={
                   <Button asChild>
                     <Link to="/admin/projects/new">

@@ -1,10 +1,16 @@
 import * as tus from 'tus-js-client';
 import { env, STORAGE_BUCKETS } from '@/config/env';
 import { getSupabaseClient } from '@/lib/supabase';
-import { validateAvatarFile, validatePdfFile } from '@/lib/validation';
+import {
+  getDocumentFormat,
+  PROJECT_DOCUMENT_PATH_REGEX,
+} from '@/lib/documents';
+import { validateAvatarFile, validateDocumentFile } from '@/lib/validation';
 
 export const PDF_STORAGE_PATH_REGEX =
   /^projects\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/;
+
+export const DOCUMENT_STORAGE_PATH_REGEX = PROJECT_DOCUMENT_PATH_REGEX;
 
 export const AVATAR_STORAGE_PATH_REGEX =
   /^avatars\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
@@ -22,8 +28,16 @@ function generateUniqueId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+export function buildProjectDocumentPath(filename: string): string {
+  const format = getDocumentFormat(filename);
+  if (!format) {
+    throw new Error('Format de document non pris en charge.');
+  }
+  return `projects/${generateUniqueId()}.${format.ext}`;
+}
+
 export function buildPdfStoragePath(): string {
-  return `projects/${generateUniqueId()}.pdf`;
+  return buildProjectDocumentPath('document.pdf');
 }
 
 export function buildAvatarStoragePath(mimeType: string): string {
@@ -36,19 +50,24 @@ export function buildAvatarStoragePath(mimeType: string): string {
   return `avatars/${generateUniqueId()}.${ext}`;
 }
 
-export interface UploadPdfResult {
+export interface UploadDocumentResult {
   filePath: string;
   originalFilename: string;
   fileSize: number;
 }
 
-export async function uploadPdfWithProgress(
+export async function uploadProjectDocumentWithProgress(
   file: File,
   onProgress?: (percentage: number) => void,
-): Promise<UploadPdfResult> {
-  const validation = await validatePdfFile(file);
+): Promise<UploadDocumentResult> {
+  const validation = await validateDocumentFile(file);
   if (!validation.valid) {
-    throw new Error(validation.error ?? 'Document PDF invalide.');
+    throw new Error(validation.error ?? 'Document invalide.');
+  }
+
+  const format = getDocumentFormat(file.name);
+  if (!format) {
+    throw new Error('Format de document non pris en charge.');
   }
 
   const supabase = getSupabaseClient();
@@ -61,7 +80,7 @@ export async function uploadPdfWithProgress(
     throw new Error('Votre session a expiré. Veuillez vous reconnecter.');
   }
 
-  const filePath = buildPdfStoragePath();
+  const filePath = buildProjectDocumentPath(file.name);
   const endpoint = `${env.supabaseUrl.replace(/\/+$/, '')}/storage/v1/upload/resumable`;
 
   await new Promise<void>((resolve, reject) => {
@@ -79,12 +98,15 @@ export async function uploadPdfWithProgress(
       metadata: {
         bucketName: STORAGE_BUCKETS.ACADEMIC_PROJECTS,
         objectName: filePath,
-        contentType: 'application/pdf',
+        contentType: format.mime,
         cacheControl: '3600',
       },
       onError(error) {
         const message = error.message || '';
-        if (message.includes('403') || message.toLowerCase().includes('unauthorized')) {
+        if (
+          message.includes('403') ||
+          message.toLowerCase().includes('unauthorized')
+        ) {
           reject(
             new Error(
               'Action non autorisée. Seule l’administratrice peut téléverser des documents.',
@@ -100,15 +122,26 @@ export async function uploadPdfWithProgress(
           );
           return;
         }
+        if (message.includes('415') || message.toLowerCase().includes('mime')) {
+          reject(
+            new Error(
+              'Ce format de document n’est pas encore activé dans le stockage Supabase.',
+            ),
+          );
+          return;
+        }
         reject(
           new Error(
-            'Échec du téléversement du document PDF. Vérifiez votre connexion et réessayez.',
+            'Échec du téléversement du document. Vérifiez votre connexion et réessayez.',
           ),
         );
       },
       onProgress(bytesUploaded, bytesTotal) {
         if (bytesTotal > 0 && onProgress) {
-          const pct = Math.min(100, Math.round((bytesUploaded / bytesTotal) * 100));
+          const pct = Math.min(
+            100,
+            Math.round((bytesUploaded / bytesTotal) * 100),
+          );
           onProgress(pct);
         }
       },
@@ -128,7 +161,9 @@ export async function uploadPdfWithProgress(
   };
 }
 
-export async function downloadPdfBlob(filePath: string): Promise<Blob> {
+export const uploadPdfWithProgress = uploadProjectDocumentWithProgress;
+
+export async function downloadDocumentBlob(filePath: string): Promise<Blob> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase.storage
     .from(STORAGE_BUCKETS.ACADEMIC_PROJECTS)
@@ -136,16 +171,16 @@ export async function downloadPdfBlob(filePath: string): Promise<Blob> {
 
   if (error || !data) {
     throw new Error(
-      'Impossible de récupérer le document PDF. Vérifiez vos droits d’accès ou votre connexion.',
+      'Impossible de récupérer le document. Vérifiez vos droits d’accès ou votre connexion.',
     );
   }
   return data;
 }
 
+export const downloadPdfBlob = downloadDocumentBlob;
+
 export function triggerBlobDownload(blob: Blob, filename: string): void {
-  const safeName = filename.trim().endsWith('.pdf')
-    ? filename.trim()
-    : `${filename.trim() || 'document'}.pdf`;
+  const safeName = filename.trim() || 'document';
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -157,7 +192,9 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-export async function deletePdfObject(filePath: string): Promise<void> {
+export async function deleteProjectDocumentObject(
+  filePath: string,
+): Promise<void> {
   const supabase = getSupabaseClient();
   const { error } = await supabase.storage
     .from(STORAGE_BUCKETS.ACADEMIC_PROJECTS)
@@ -167,6 +204,8 @@ export async function deletePdfObject(filePath: string): Promise<void> {
     throw new Error('Impossible de supprimer l’ancien fichier du stockage.');
   }
 }
+
+export const deletePdfObject = deleteProjectDocumentObject;
 
 export async function uploadAvatarImage(file: File): Promise<string> {
   const validation = await validateAvatarFile(file);

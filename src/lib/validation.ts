@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { env } from '@/config/env';
+import { getDocumentFormat } from '@/lib/documents';
 
 export const loginSchema = z.object({
   email: z
@@ -7,9 +8,7 @@ export const loginSchema = z.object({
     .trim()
     .min(1, 'Veuillez saisir votre adresse e-mail.')
     .email('Veuillez saisir une adresse e-mail valide.'),
-  password: z
-    .string()
-    .min(1, 'Veuillez saisir votre mot de passe.'),
+  password: z.string().min(1, 'Veuillez saisir votre mot de passe.'),
 });
 
 export const forgotPasswordSchema = z.object({
@@ -26,7 +25,9 @@ export const resetPasswordSchema = z
       .string()
       .min(8, 'Le mot de passe doit contenir au moins 8 caractères.')
       .max(128, 'Le mot de passe est trop long.'),
-    confirmPassword: z.string().min(1, 'Veuillez confirmer votre mot de passe.'),
+    confirmPassword: z
+      .string()
+      .min(1, 'Veuillez confirmer votre mot de passe.'),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Les mots de passe ne correspondent pas.',
@@ -62,7 +63,10 @@ export const profileSchema = z.object({
   biography: z
     .string()
     .trim()
-    .max(4000, 'La présentation personnelle ne doit pas dépasser 4 000 caractères.'),
+    .max(
+      4000,
+      'La présentation personnelle ne doit pas dépasser 4 000 caractères.',
+    ),
   academic_background: z
     .string()
     .trim()
@@ -75,6 +79,17 @@ export interface FileValidationResult {
 }
 
 const PDF_MAGIC_HEADER = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
+const ZIP_MAGIC_HEADER = [0x50, 0x4b, 0x03, 0x04]; // PK\x03\x04
+const ZIP_EMPTY_HEADER = [0x50, 0x4b, 0x05, 0x06]; // PK\x05\x06
+const OLE2_MAGIC_HEADER = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+const RTF_MAGIC_HEADER = [0x7b, 0x5c, 0x72, 0x74, 0x66]; // {\rtf
+
+function startsWithBytes(bytes: Uint8Array, expected: number[]): boolean {
+  return (
+    bytes.length >= expected.length &&
+    expected.every((byte, idx) => bytes[idx] === byte)
+  );
+}
 
 async function readLeadingBytes(file: File, count: number): Promise<Uint8Array> {
   const slice = file.slice(0, count);
@@ -96,26 +111,20 @@ async function readLeadingBytes(file: File, count: number): Promise<Uint8Array> 
   });
 }
 
-export async function validatePdfFile(
+export async function validateDocumentFile(
   file: File,
   maxBytes: number = env.maxPdfSizeBytes,
 ): Promise<FileValidationResult> {
   if (!file) {
-    return { valid: false, error: 'Veuillez sélectionner un document PDF.' };
+    return { valid: false, error: 'Veuillez sélectionner un document.' };
   }
 
-  const lowerName = file.name.toLowerCase();
-  if (!lowerName.endsWith('.pdf')) {
+  const format = getDocumentFormat(file.name);
+  if (!format) {
     return {
       valid: false,
-      error: 'Format non pris en charge. Seuls les fichiers PDF (.pdf) sont acceptés.',
-    };
-  }
-
-  if (file.type && file.type !== 'application/pdf') {
-    return {
-      valid: false,
-      error: 'Le type de fichier détecté n’est pas un document PDF valide.',
+      error:
+        'Format non pris en charge. Formats acceptés : PDF, Word (DOCX/DOC), Excel (XLSX/XLS), CSV, PowerPoint (PPTX/PPT), OpenDocument (ODT/ODS/ODP), Texte (TXT/MD/RTF) et Images (PNG/JPG/WebP).',
     };
   }
 
@@ -134,19 +143,116 @@ export async function validatePdfFile(
     };
   }
 
-  // Vérification de la signature binaire réelle (%PDF-) pour ne pas se fier uniquement à l'extension
   try {
-    const bytes = await readLeadingBytes(file, PDF_MAGIC_HEADER.length);
-    const hasMagicHeader =
-      bytes.length >= PDF_MAGIC_HEADER.length &&
-      PDF_MAGIC_HEADER.every((byte, idx) => bytes[idx] === byte);
+    const bytes = await readLeadingBytes(file, 512);
 
-    if (!hasMagicHeader) {
-      return {
-        valid: false,
-        error:
-          'Le contenu du fichier ne correspond pas à un document PDF authentique.',
-      };
+    switch (format.ext) {
+      case 'pdf': {
+        if (!startsWithBytes(bytes, PDF_MAGIC_HEADER)) {
+          return {
+            valid: false,
+            error:
+              'Le contenu du fichier ne correspond pas à un document PDF authentique.',
+          };
+        }
+        break;
+      }
+      case 'docx':
+      case 'xlsx':
+      case 'pptx':
+      case 'odt':
+      case 'ods':
+      case 'odp': {
+        if (
+          !startsWithBytes(bytes, ZIP_MAGIC_HEADER) &&
+          !startsWithBytes(bytes, ZIP_EMPTY_HEADER)
+        ) {
+          return {
+            valid: false,
+            error: `Le contenu du fichier ne correspond pas à un document ${format.label} authentique.`,
+          };
+        }
+        break;
+      }
+      case 'doc':
+      case 'xls':
+      case 'ppt': {
+        if (!startsWithBytes(bytes, OLE2_MAGIC_HEADER)) {
+          return {
+            valid: false,
+            error: `Le contenu du fichier ne correspond pas à un document ${format.label} valide.`,
+          };
+        }
+        break;
+      }
+      case 'rtf': {
+        if (!startsWithBytes(bytes, RTF_MAGIC_HEADER)) {
+          return {
+            valid: false,
+            error:
+              'Le contenu du fichier ne correspond pas à un document RTF valide.',
+          };
+        }
+        break;
+      }
+      case 'png': {
+        if (
+          !(
+            bytes[0] === 0x89 &&
+            bytes[1] === 0x50 &&
+            bytes[2] === 0x4e &&
+            bytes[3] === 0x47
+          )
+        ) {
+          return {
+            valid: false,
+            error: 'Le contenu du fichier ne correspond pas à une image PNG valide.',
+          };
+        }
+        break;
+      }
+      case 'jpg':
+      case 'jpeg': {
+        if (!(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) {
+          return {
+            valid: false,
+            error: 'Le contenu du fichier ne correspond pas à une image JPEG valide.',
+          };
+        }
+        break;
+      }
+      case 'webp': {
+        const isWebp =
+          bytes[0] === 0x52 &&
+          bytes[1] === 0x49 &&
+          bytes[2] === 0x46 &&
+          bytes[3] === 0x46 &&
+          bytes[8] === 0x57 &&
+          bytes[9] === 0x45 &&
+          bytes[10] === 0x42 &&
+          bytes[11] === 0x50;
+        if (!isWebp) {
+          return {
+            valid: false,
+            error: 'Le contenu du fichier ne correspond pas à une image WebP valide.',
+          };
+        }
+        break;
+      }
+      case 'csv':
+      case 'txt':
+      case 'md': {
+        // Rejeter les fichiers binaires renommés (présence d'octets NUL)
+        for (let i = 0; i < bytes.length; i++) {
+          if (bytes[i] === 0x00) {
+            return {
+              valid: false,
+              error: `Le fichier ${format.label} semble contenir des données binaires non valides.`,
+            };
+          }
+        }
+        break;
+      }
     }
   } catch {
     return {
@@ -156,6 +262,33 @@ export async function validatePdfFile(
   }
 
   return { valid: true };
+}
+
+export async function validatePdfFile(
+  file: File,
+  maxBytes: number = env.maxPdfSizeBytes,
+): Promise<FileValidationResult> {
+  if (!file) {
+    return { valid: false, error: 'Veuillez sélectionner un document PDF.' };
+  }
+
+  const lowerName = file.name.toLowerCase();
+  if (!lowerName.endsWith('.pdf')) {
+    return {
+      valid: false,
+      error:
+        'Format non pris en charge. Seuls les fichiers PDF (.pdf) sont acceptés.',
+    };
+  }
+
+  if (file.type && file.type !== 'application/pdf') {
+    return {
+      valid: false,
+      error: 'Le type de fichier détecté n’est pas un document PDF valide.',
+    };
+  }
+
+  return validateDocumentFile(file, maxBytes);
 }
 
 const ALLOWED_AVATAR_TYPES = new Set([

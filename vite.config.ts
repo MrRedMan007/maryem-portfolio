@@ -18,6 +18,14 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/pdfjs-dist')) return 'pdfjs';
+          if (
+            id.includes('node_modules/mammoth') ||
+            id.includes('node_modules/jszip') ||
+            id.includes('node_modules/read-excel-file') ||
+            id.includes('node_modules/dompurify')
+          ) {
+            return 'doc-viewers';
+          }
           if (id.includes('node_modules/@supabase')) return 'supabase';
           if (id.includes('node_modules/react-router')) return 'router';
           if (

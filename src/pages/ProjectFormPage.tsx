@@ -101,7 +101,7 @@ export function ProjectFormPage({ mode }: ProjectFormPageProps) {
     }
 
     if (mode === 'create' && !selectedFile) {
-      setFileError('Veuillez sélectionner un document PDF à téléverser.');
+      setFileError('Veuillez sélectionner un document à téléverser.');
       return;
     }
 
@@ -211,8 +211,8 @@ export function ProjectFormPage({ mode }: ProjectFormPageProps) {
             </CardTitle>
             <CardDescription>
               {mode === 'create'
-                ? 'Renseignez les informations du travail académique et importez le document PDF correspondant.'
-                : 'Modifiez les informations du projet ou remplacez le document PDF associé.'}
+                ? 'Renseignez les informations du travail académique et importez votre document (PDF, Word, Excel, CSV, PowerPoint, Texte ou Image).'
+                : 'Modifiez les informations du projet ou remplacez le document associé.'}
             </CardDescription>
           </CardHeader>
 
@@ -260,7 +260,7 @@ export function ProjectFormPage({ mode }: ProjectFormPageProps) {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="project-pdf-input">Document PDF</Label>
+                <Label htmlFor="project-pdf-input">Document du projet</Label>
                 <PdfDropzone
                   selectedFile={selectedFile}
                   onFileSelect={(file) => {
